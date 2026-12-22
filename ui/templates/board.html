@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="page-head"><h1>Overview</h1><div class="actions">{{if can $ "operator"}}<a class="button" href="/batches/new">Register a batch</a>{{end}}</div></div>
+<form method="get" action="/batches" class="filters"><input type="search" name="q" placeholder="Scan or type a batch, lot, order" aria-label="Find a batch" autofocus><button type="submit">Find</button></form>
+<div id="board" data-refresh="60">
+<div class="stats">
+<div class="stat"><strong>{{.D.Hold}}</strong><span><a href="/batches?status=hold">On hold</a></span></div>
+<div class="stat{{if .D.Ready}} good{{end}}"><strong>{{len .D.Ready}}</strong><span><a href="/batches?status=ready">Ready for the decision</a></span></div>
+<div class="stat{{if .D.Sign}} warn{{end}}"><strong>{{len .D.Sign}}</strong><span><a href="/batches?status=sign">Second signature missing</a></span></div>
+<div class="stat{{if .D.Deviations}} warn{{end}}"><strong>{{len .D.Deviations}}</strong><span><a href="/deviations?state=open">Open deviations</a></span></div>
+<div class="stat{{if .D.Outside}} bad{{end}}"><strong>{{len .D.Outside}}</strong><span>Blocked or rejected after shipping</span></div>
+</div>
+{{if .D.Outside}}<div class="notice bad"><h2>Goods of these batches have left. Decide about a recall.</h2><ul>{{range .D.Outside}}<li><a href="/batches/{{.Batch.ID}}">{{.Batch.Lot}}</a> {{.Product.Label}}: {{num .Shipped}} {{.Product.Unit}} shipped</li>{{end}}</ul></div>{{end}}
+<div class="grid two">
+<section class="card"><h2>Ready for the decision</h2>{{if .D.Ready}}<table><tbody>{{range .D.Ready}}<tr><td>{{template "lotlink" .}}<br><span class="hint">{{num .Left}} {{.Product.Unit}}, {{.Batch.Location}}</span></td><td>on hold for {{dur .Age}}</td></tr>{{end}}</tbody></table>{{else}}<p class="hint">Nothing.</p>{{end}}</section>
+<section class="card"><h2>Second signature missing</h2>{{if .D.Sign}}<table><tbody>{{range .D.Sign}}<tr><td>{{template "lotlink" .}}</td><td>{{.Proposal.Kind}}, {{.Proposal.By}}<br><span class="hint">{{ago .Proposal.CreatedAt}}</span></td></tr>{{end}}</tbody></table>{{else}}<p class="hint">Nothing.</p>{{end}}</section>
+<section class="card"><h2>On hold for more than {{.D.Settings.WarnDays}} days</h2>{{if .D.Waiting}}<table><tbody>{{range .D.Waiting}}<tr><td>{{template "lotlink" .}}<br><span class="hint">{{join .Blockers "; "}}</span></td><td>{{dur .Age}}</td></tr>{{end}}</tbody></table>{{else}}<p class="hint">Nothing.</p>{{end}}</section>
+<section class="card"><h2>Conditions that end soon</h2>{{if .D.Conditions}}<table><tbody>{{range .D.Conditions}}<tr><td>{{template "lotlink" .}}<br><span class="hint">{{.Batch.Condition.Text}}</span></td><td>{{date .Batch.Condition.Due}}{{if .Batch.ConditionOver}} {{badge "bad" "Ended"}}{{end}}</td></tr>{{end}}</tbody></table>{{else}}<p class="hint">None within 7 days.</p>{{end}}</section>
+<section class="card"><h2>Open deviations</h2>{{if .D.Deviations}}<table><tbody>{{range .D.Deviations}}<tr><td><a href="/deviations/{{.Deviation.ID}}">{{.Deviation.Number}}</a> {{.Deviation.Title}}<br><span class="hint">lot {{.Batch.Lot}} {{.Product.Code}}</span></td><td>{{template "severity" .Deviation.Severity}}</td></tr>{{end}}</tbody></table>{{else}}<p class="hint">Nothing.</p>{{end}}</section>
+<section class="card"><h2>In stock and expiring within {{.D.Settings.ExpiryDays}} days</h2>{{if .D.Expiring}}<table><tbody>{{range .D.Expiring}}<tr><td>{{template "lotlink" .}}<br><span class="hint">{{num .Left}} {{.Product.Unit}}</span></td><td>{{date .Batch.Expires}}{{if .Batch.Expired}} {{badge "bad" "Expired"}}{{end}}</td></tr>{{end}}</tbody></table>{{else}}<p class="hint">Nothing.</p>{{end}}</section>
+<section class="card"><h2>Rejected and still here</h2>{{if .D.Dispose}}<table><tbody>{{range .D.Dispose}}<tr><td>{{template "lotlink" .}}</td><td>{{num .Left}} {{.Product.Unit}}, {{.Batch.Location}}</td></tr>{{end}}</tbody></table>{{else}}<p class="hint">Nothing.</p>{{end}}</section>
+</div></div>
+{{end}}

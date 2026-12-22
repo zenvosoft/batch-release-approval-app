@@ -1,0 +1,14 @@
+{{define "content"}}
+{{$p := .D.Product}}
+<div class="page-head"><h1>{{$p.Label}}{{if not $p.Active}} {{badge "muted" "Inactive"}}{{end}}</h1><div class="actions">{{if and (can $ "operator") $p.Active .D.Plan}}<a class="button" href="/batches/new?product={{$p.ID}}">Register a batch</a>{{end}}{{if can $ "supervisor"}}<a class="button ghost" href="/products/{{$p.ID}}/edit">Edit</a>{{end}}</div></div>
+<section class="card"><dl class="facts"><dt>Unit</dt><dd>{{$p.Unit}}</dd><dt>Shelf life</dt><dd>{{if $p.ShelfDays}}{{$p.ShelfDays}} days{{if $p.Rules.MinLifeDays}}, {{$p.Rules.MinLifeDays}} left at the release{{end}}{{else}}no expiry{{end}}</dd><dt>Signatures</dt><dd>{{$p.Rules.Approvals}}</dd><dt>Shortest hold</dt><dd>{{$p.Rules.HoldHours}} hours</dd><dt>Condition</dt><dd>{{if $p.Rules.Conditional}}a conditional release is allowed{{else}}only a full release{{end}}</dd></dl></section>
+<h2>Release requirements</h2>
+<div class="table-wrap"><table><thead><tr><th>Requirement</th><th>Kind</th><th>Expected</th><th>May follow later</th><th></th></tr></thead>
+<tbody>{{range .D.Plan}}{{$r := .Requirement}}<tr><td>{{$r.Title}}</td><td>{{$r.KindText}}</td><td>{{$r.Text}}</td><td>{{if $r.Late}}yes{{end}}</td><td>{{if can $ "supervisor"}}<form method="post" action="/plan/{{.ID}}/delete" data-confirm="Remove this requirement for new batches?">{{csrf $}}<button class="danger" type="submit">Remove</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="5" class="empty">No requirements yet. Batches cannot be registered.</td></tr>{{end}}</tbody></table></div>
+{{if can $ "supervisor"}}<form method="post" action="/products/{{$p.ID}}/plan" class="card"><h2>Add or replace a requirement</h2>{{csrf $}}<div class="form-grid">{{input .D.F "title" "Requirement" "text" "required" "maxlength=100"}}{{choose .D.F "kind" "Kind" .D.Kinds "required"}}{{input .D.F "min" "Lower limit" "number" "step=any"}}{{input .D.F "max" "Upper limit" "number" "step=any"}}{{input .D.F "unit" "Unit" "text" "maxlength=20"}}</div>
+{{checkbox .D.F "need_file" "A file must be attached"}}{{if $p.Rules.Conditional}}{{checkbox .D.F "late" "May follow after a conditional release"}}{{end}}
+<p class="hint">Limits are included. A requirement with the same name is replaced.</p><button type="submit">Save requirement</button></form>{{end}}
+<h2>History</h2>
+{{template "history" .D.History}}
+{{end}}

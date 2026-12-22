@@ -1,0 +1,13 @@
+{{define "content"}}
+{{$b := .D.Batch.Batch}}
+<h1>Report a deviation, lot {{$b.Lot}}</h1>
+{{if or (eq $b.Status "released") (eq $b.Status "conditional")}}<p class="notice">A major or critical deviation blocks this released batch at once.</p>{{end}}
+<form method="post" enctype="multipart/form-data" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<div class="form-grid">{{choose .D.F "severity" "Severity" .D.Severities "required"}}{{input .D.F "title" "Title" "text" "required" "maxlength=100"}}</div>
+{{textarea .D.F "detail" "What happened, where, how much is concerned" "rows=5" "required" "maxlength=3000"}}
+<div class="field"><label for="file">Photo or PDF</label><input id="file" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg"></div>
+<div class="actions"><button type="submit">Report</button><a class="button ghost" href="/batches/{{$b.ID}}">Cancel</a></div>
+</form>
+{{end}}

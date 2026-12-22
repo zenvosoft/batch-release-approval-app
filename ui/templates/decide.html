@@ -1,0 +1,19 @@
+{{define "content"}}
+{{$b := .D.Batch}}
+<div class="page-head"><h1>Decision, lot {{$b.Lot}}</h1><div class="actions"><a class="button ghost" href="/batches/{{$b.ID}}">Back to the batch</a></div></div>
+<div class="status {{$b.Status}}"><strong>{{$b.StatusText}}</strong><span>{{.D.Product.Label}}, {{num .D.Left}} {{.D.Product.Unit}} in stock</span></div>
+{{if .D.Partial}}<p class="notice bad"><strong>{{.D.Partial}}</strong> You can still block a released batch.</p>{{end}}
+{{if $b.Working}}{{if .D.Blockers}}<div class="notice"><strong>A full release is not possible yet</strong><ul>{{range .D.Blockers}}<li>{{.}}</li>{{end}}</ul></div>{{else}}<p class="notice good"><strong>All requirements are settled.</strong></p>{{end}}
+{{if and $b.Rules.Conditional .D.Conditional (ne $b.Status "conditional")}}<div class="notice"><strong>A conditional release is not possible yet either</strong><ul>{{range .D.Conditional}}<li>{{.}}</li>{{end}}</ul></div>{{end}}{{end}}
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+{{choose .D.F "decision" "Decision" .D.Choices "required"}}
+{{textarea .D.F "reason" "Reason or comment" "rows=3" "maxlength=1000"}}
+{{if and $b.Rules.Conditional (or (eq $b.Status "hold") (eq $b.Status "blocked"))}}<fieldset class="checks"><legend>Only for a release with a condition</legend>
+{{input .D.F "condition" "Condition, for example: sterility test follows" "text" "maxlength=500"}}
+<div class="form-grid">{{input .D.F "due" "Valid to (included)" "date"}}{{input .D.F "recipient" "Only to this recipient" "text" "maxlength=100"}}</div></fieldset>{{end}}
+{{if .D.Settings.Password}}{{input .D.F "password" "Your password, as signature" "password" "required" "autocomplete=current-password"}}{{end}}
+<p class="hint">{{if gt $b.Rules.Approvals 1}}A release of this batch needs two people. The first signature alone changes nothing. {{end}}A reason is needed for everything except a normal release. Decisions are kept and cannot be edited.</p>
+<button type="submit">Sign</button></form>
+{{end}}

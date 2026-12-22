@@ -1,0 +1,16 @@
+{{define "content"}}
+{{$r := .D.Check.Requirement}}
+<div class="page-head"><h1>{{$r.Title}}</h1><div class="actions"><a class="button ghost" href="/batches/{{.D.Row.Batch.ID}}">Lot {{.D.Row.Batch.Lot}}</a></div></div>
+{{if or (ne .D.Check.Status "open") (not .D.Row.Batch.Working)}}<p class="notice bad">Evidence cannot be entered now: it is already there, or the batch is {{.D.Row.Batch.StatusText}}.</p>{{end}}
+<form method="post" enctype="multipart/form-data" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<p>{{.D.Row.Product.Label}}, lot <strong>{{.D.Row.Batch.Lot}}</strong>{{if $r.Text}}. Expected: <strong>{{$r.Text}}</strong>{{end}}</p>
+{{if eq $r.Kind "number"}}{{input .D.F "value" (print "Value " $r.Unit) "number" "required" "step=any" "autofocus"}}{{else}}{{choose .D.F "pass" "Judgement" .D.Passes "required"}}{{end}}
+{{input .D.F "reference" "Number of the document or record" "text" "maxlength=100"}}
+<div class="field"><label for="file">File, PDF, PNG or JPEG{{if $r.NeedFile}} (required){{end}}</label><input id="file" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg"></div>
+{{input .D.F "note" "Note" "text" "maxlength=500"}}
+<p class="hint">Evidence that does not meet the requirement opens a deviation. Whoever enters evidence cannot decide about the batch.</p>
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="/batches/{{.D.Row.Batch.ID}}">Cancel</a></div>
+</form>
+{{end}}

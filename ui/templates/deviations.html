@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="page-head"><h1>Deviations</h1><div class="actions"><a class="button ghost" href="{{.D.Export}}">Export CSV</a></div></div>
+<form method="get" class="filters"><input type="search" name="q" value="{{.D.Q}}" placeholder="Number, title, lot, product" aria-label="Search">
+<select name="state" aria-label="State"><option value="">Open and closed</option>{{range .D.States}}<option value="{{.Value}}"{{if eq .Value $.D.State}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+<select name="severity" aria-label="Severity"><option value="">Every severity</option>{{range .D.Severities}}<option value="{{.Value}}"{{if eq .Value $.D.Severity}} selected{{end}}>{{.Label}}</option>{{end}}</select><button type="submit">Search</button></form>
+<div class="table-wrap"><table>
+<thead><tr><th>Number</th><th>Lot</th><th>Severity</th><th>What</th><th>Raised</th><th>Outcome</th></tr></thead>
+<tbody>{{range .D.Rows}}<tr><td><a href="/deviations/{{.Deviation.ID}}">{{.Deviation.Number}}</a></td><td>{{template "lotlink" .}}</td><td>{{template "severity" .Deviation.Severity}}</td><td>{{.Deviation.Title}}</td><td>{{.Deviation.RaisedBy}}, {{datetime .Deviation.CreatedAt}}</td><td>{{template "outcome" .Deviation.Outcome}}</td></tr>
+{{else}}<tr><td colspan="6" class="empty">No deviations found.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{end}}

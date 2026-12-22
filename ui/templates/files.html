@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="page-head"><h1>Files</h1><div class="actions"><a class="button ghost" href="{{.D.Check}}">Check every file</a></div></div>
+{{if .D.Checked}}{{if .D.Bad}}<p class="notice bad"><strong>{{.D.Bad}} of {{.D.Total}} files are missing or damaged.</strong> Restore the evidence folder from your backup.</p>{{else}}<p class="notice good"><strong>{{.D.Total}} files were read and are intact.</strong></p>{{end}}{{end}}
+<form method="get" class="filters"><input type="search" name="q" value="{{.D.Q}}" placeholder="File name, lot, product" aria-label="Search"><button type="submit">Search</button></form>
+<div class="table-wrap"><table>
+<thead><tr><th>File</th><th>Lot</th><th>Added</th><th>SHA-256</th><th></th></tr></thead>
+<tbody>{{range .D.Rows}}<tr><td><a href="/files/{{.Document.ID}}">{{.Document.Name}}</a></td><td>{{template "lotlink" .}}</td><td>{{.Document.By}}, {{datetime .Document.CreatedAt}}</td><td><code>{{slice .Document.SHA 0 16}}</code></td><td>{{if .Problem}}{{badge "bad" .Problem}}{{else if .Document.Cleared}}{{badge "muted" "Evidence cleared"}}{{end}}</td></tr>
+{{else}}<tr><td colspan="5" class="empty">No files yet.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+<p class="hint">Files are kept in the folder evidence inside the data folder. They are not part of the backup in the administration menu, so save that folder too.</p>
+{{end}}

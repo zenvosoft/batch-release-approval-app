@@ -1,0 +1,20 @@
+{{define "content"}}
+<h1>{{if .D.ID}}Edit{{else}}Add{{end}} product</h1>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "code" "Code" "text" "required" "maxlength=30" "autofocus"}}
+{{input .D.F "name" "Name" "text" "required" "maxlength=100"}}
+{{input .D.F "unit" "Unit" "text" "required" "maxlength=20"}}
+{{input .D.F "shelf_days" "Shelf life, days (0 = no expiry)" "number" "min=0" "max=36500"}}
+{{input .D.F "approvals" "Signatures for a release" "number" "required" "min=1" "max=2"}}
+{{input .D.F "hold_hours" "Shortest hold after production, hours" "number" "min=0"}}
+{{input .D.F "min_life_days" "Shelf life left at the release, days" "number" "min=0"}}
+</div>
+{{checkbox .D.F "conditional" "A release with a condition is allowed"}}
+{{if .D.ID}}{{checkbox .D.F "active" "Active"}}{{end}}
+<p class="hint">Changes count for batches registered from now on. Batches that exist keep their rules.</p>
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="/products{{if .D.ID}}/{{.D.ID}}{{end}}">Cancel</a></div>
+</form>
+{{end}}

@@ -1,0 +1,17 @@
+{{define "content"}}
+<h1>Settings</h1>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D}}
+{{input .D "company" "Company" "text" "maxlength=100"}}
+{{input .D "address" "Address on the certificate" "text" "maxlength=300"}}
+{{textarea .D "statement" "Statement on the release certificate" "rows=2" "required" "maxlength=500"}}
+<div class="form-grid">
+{{input .D "warn_days" "Warn when a batch is on hold for more than, days" "number" "required" "min=0" "max=3650"}}
+{{input .D "expiry_days" "Warn before stock expires, days" "number" "required" "min=0" "max=3650"}}
+</div>
+{{checkbox .D "password" "Ask for the password again at every decision"}}
+<p class="hint">The statement is your text. Have the person who is responsible for releases check it against the rules of your trade.</p>
+<div class="actions"><button type="submit">Save</button></div>
+</form>
+{{end}}

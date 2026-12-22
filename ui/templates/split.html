@@ -1,0 +1,15 @@
+{{define "content"}}
+{{$b := .D.Batch}}
+<h1>Split lot {{$b.Lot}}</h1>
+<p>{{num .D.Left}} {{.D.Product.Unit}} are in stock. The part becomes a batch with its own status, for example to reject only the pallets that are concerned.</p>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<div class="form-grid">{{input .D.F "lot" "Lot of the part" "text" "required" "maxlength=60"}}
+{{input .D.F "quantity" (print "Quantity of the part, " .D.Product.Unit) "number" "required" "min=0" "step=any"}}</div>
+{{input .D.F "reason" "Reason and how the part is recognised" "text" "required" "maxlength=500"}}
+{{if .D.Loose}}<fieldset class="checks"><legend>These deviations concern only the part</legend>{{range .D.Loose}}{{$n := printf "dev_%d" .Deviation.ID}}<label class="check"><input type="checkbox" name="{{$n}}"{{if eq ($.D.F.Get $n) "on"}} checked{{end}}> {{.Deviation.Number}} {{.Deviation.Title}}</label>{{end}}<p class="hint">A marked deviation leaves this lot. The others are copied to the part.</p></fieldset>{{end}}
+<p class="hint">Evidence is copied. A requirement that is not met always concerns both.</p>
+<div class="actions"><button type="submit">Split</button><a class="button ghost" href="/batches/{{$b.ID}}">Cancel</a></div>
+</form>
+{{end}}

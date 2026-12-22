@@ -1,0 +1,15 @@
+{{define "content"}}
+{{$b := .D.Batch}}{{$l := .D.Last}}
+<div class="page-head no-print"><h2>Release certificate</h2><div class="actions"><button type="button" data-print>Print</button><a class="button ghost" href="/batches/{{$b.ID}}">Back to the batch</a></div></div>
+<article class="certificate">
+<header><div><h1>{{if eq $b.Status "conditional"}}Conditional release{{else}}Release certificate{{end}}</h1><p>Lot {{$b.Lot}}, {{$b.Number}}</p></div><div><p><strong>{{.D.Settings.Company}}</strong></p><p>{{.D.Settings.Address}}</p></div></header>
+<dl class="facts"><dt>Product</dt><dd>{{.D.Product.Label}}</dd><dt>Quantity</dt><dd>{{num $b.Quantity}} {{.D.Product.Unit}}</dd><dt>Made</dt><dd>{{datetime $b.MadeAt}}{{if $b.Order}}, order {{$b.Order}}{{end}}</dd>{{if not $b.Expires.IsZero}}<dt>Expires</dt><dd>{{date $b.Expires}}</dd>{{end}}{{if .D.Parent.ID}}<dt>Part of lot</dt><dd>{{.D.Parent.Lot}}</dd>{{end}}</dl>
+<div class="table-wrap"><table><thead><tr><th>Requirement</th><th>Expected</th><th>Evidence</th><th>Status</th></tr></thead>
+<tbody>{{range .D.Checks}}<tr><td>{{.Check.Requirement.Title}}</td><td>{{.Check.Requirement.Text}}</td><td>{{.Check.ValueText}}</td><td>{{if eq .Check.Status "passed"}}met{{else if eq .Check.Status "accepted"}}not met, accepted: {{.Deviation.Number}}{{else if eq .Check.Status "na"}}not applicable{{else}}follows{{end}}</td></tr>{{end}}</tbody></table></div>
+{{if .D.Deviations}}<h2>Deviations</h2><ul>{{range .D.Deviations}}<li>{{.Deviation.Number}} ({{.Deviation.Severity}}) {{.Deviation.Title}}: {{if .Deviation.Open}}open{{else}}{{.Deviation.Outcome}}. {{.Deviation.Assessment}}{{end}}</li>{{end}}</ul>{{end}}
+{{if eq $b.Status "conditional"}}<p class="verdict warn">Released only under this condition: {{$b.Condition.Text}}. Valid to {{date $b.Condition.Due}}{{if $b.Condition.Recipient}}, only for {{$b.Condition.Recipient}}{{end}}.</p>{{else}}<p class="verdict">{{.D.Settings.Statement}}</p>{{end}}
+{{if $l.Reason}}<p>{{$l.Reason}}</p>{{end}}
+<p>Signed in the program by <strong>{{$l.By}}</strong>, {{datetime $l.CreatedAt}}{{if $l.Second}}, and <strong>{{$l.Second}}</strong>, {{datetime $l.DoneAt}}{{end}}.</p>
+<p class="hint">Status when printed. A batch can be blocked later.</p>
+</article>
+{{end}}

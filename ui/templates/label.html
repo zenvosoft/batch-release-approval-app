@@ -1,0 +1,11 @@
+{{define "content"}}
+{{$b := .D.Batch}}
+<div class="page-head no-print"><h1>Label, lot {{$b.Lot}}</h1><div class="actions"><button type="button" data-print>Print</button><a class="button ghost" href="/batches/{{$b.ID}}">Back</a></div></div>
+{{if and .D.NoShip (or (eq $b.Status "released") (eq $b.Status "conditional"))}}<p class="notice bad no-print">{{.D.NoShip}} Do not use this label.</p>{{end}}
+<div class="tag"><div class="state {{$b.Status}}">{{$b.StatusText}}</div><div class="body">
+<p class="lot">{{$b.Lot}}</p><p><strong>{{.D.Product.Label}}</strong></p><p>{{num .D.Left}} {{.D.Product.Unit}}{{if not $b.Expires.IsZero}}, expires {{date $b.Expires}}{{end}}</p>
+{{if eq $b.Status "conditional"}}<p>{{$b.Condition.Text}}. Valid to {{date $b.Condition.Due}}{{if $b.Condition.Recipient}}, only for {{$b.Condition.Recipient}}{{end}}</p>{{end}}
+<p>{{if .D.Last.ID}}{{.D.Last.By}}{{if .D.Last.Second}}, {{.D.Last.Second}}{{end}}, {{end}}{{datetime $b.Since}}</p>
+<svg viewBox="0 0 {{.D.Width}} 40" preserveAspectRatio="none" shape-rendering="crispEdges" aria-label="Barcode {{$b.Number}}">{{range .D.Bars}}<rect x="{{.X}}" y="0" width="{{.W}}" height="40"/>{{end}}</svg><p>{{$b.Number}}</p></div></div>
+<p class="hint no-print">100 mm wide. The barcode is Code 39 and holds the batch number. A label shows the status at the time of printing: replace it when the status changes, and trust the program, not the label.</p>
+{{end}}

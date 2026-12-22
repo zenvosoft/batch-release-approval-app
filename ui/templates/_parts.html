@@ -1,0 +1,18 @@
+{{define "status"}}{{if eq .Status "hold"}}{{badge "warn" "On hold"}}{{else if eq .Status "conditional"}}{{if .ConditionOver}}{{badge "bad" "Condition ended"}}{{else}}{{badge "info" "Conditionally released"}}{{end}}{{else if eq .Status "released"}}{{if .Expired}}{{badge "bad" "Expired"}}{{else}}{{badge "good" "Released"}}{{end}}{{else if eq .Status "blocked"}}{{badge "bad" "Blocked"}}{{else}}{{badge "bad" "Rejected"}}{{end}}{{end}}
+
+{{define "checkstate"}}{{if eq . "open"}}{{badge "warn" "Missing"}}{{else if eq . "passed"}}{{badge "good" "Met"}}{{else if eq . "failed"}}{{badge "bad" "Not met"}}{{else if eq . "accepted"}}{{badge "info" "Not met, accepted"}}{{else}}{{badge "muted" "Not applicable"}}{{end}}{{end}}
+
+{{define "severity"}}{{if eq . "critical"}}{{badge "bad" "Critical"}}{{else if eq . "major"}}{{badge "warn" "Major"}}{{else}}{{badge "muted" "Minor"}}{{end}}{{end}}
+
+{{define "outcome"}}{{if eq . ""}}{{badge "warn" "Open"}}{{else if eq . "not acceptable"}}{{badge "bad" "Not acceptable"}}{{else}}{{badge "good" .}}{{end}}{{end}}
+
+{{define "docs"}}{{range .}}<br><a href="/files/{{.ID}}">{{.Name}}</a>{{end}}{{end}}
+
+{{define "lotlink"}}<a href="/batches/{{.Batch.ID}}">{{.Batch.Lot}}</a> {{.Product.Code}}{{end}}
+
+{{define "history"}}
+<div class="table-wrap no-print"><table>
+<thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+<tbody>{{range .}}<tr><td>{{datetime .CreatedAt}}</td><td>{{.Actor}}</td><td>{{.Action}}</td><td>{{.Detail}}</td></tr>
+{{else}}<tr><td colspan="4" class="empty">No history.</td></tr>{{end}}</tbody></table></div>
+{{end}}

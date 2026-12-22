@@ -1,0 +1,9 @@
+{{define "content"}}
+<div class="page-head"><h1>Shipments</h1><div class="actions"><a class="button ghost" href="{{.D.Export}}">Export CSV</a></div></div>
+<form method="get" class="filters"><input type="search" name="q" value="{{.D.Q}}" placeholder="Recipient, delivery note, lot, product" aria-label="Search"><button type="submit">Search</button></form>
+<div class="table-wrap"><table>
+<thead><tr><th>When</th><th>Lot</th><th>Recipient</th><th>Delivery note</th><th class="num">Quantity</th><th class="num">Came back</th><th>Batch now</th></tr></thead>
+<tbody>{{range .D.Rows}}<tr><td>{{datetime .Shipment.CreatedAt}}</td><td>{{template "lotlink" .}}</td><td>{{.Shipment.Recipient}}</td><td>{{.Shipment.Reference}}</td><td class="num">{{num .Shipment.Quantity}} {{.Product.Unit}}</td><td class="num">{{if .Shipment.Returned}}{{num .Shipment.Returned}}{{end}}</td><td>{{template "status" .Batch}}</td></tr>
+{{else}}<tr><td colspan="7" class="empty">Nothing has left.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{end}}

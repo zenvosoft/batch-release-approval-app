@@ -1,0 +1,20 @@
+{{define "content"}}
+{{$d := .D.Deviation}}
+<div class="page-head"><h1>{{$d.Number}} {{template "severity" $d.Severity}} {{template "outcome" $d.Outcome}}</h1><div class="actions"><a class="button ghost" href="/batches/{{.D.Batch.ID}}">Lot {{.D.Batch.Lot}}</a></div></div>
+<section class="card"><h2>{{$d.Title}}</h2><p>{{$d.Detail}}</p><dl class="facts">
+<dt>Batch</dt><dd>{{.D.Product.Label}}, lot {{.D.Batch.Lot}} {{template "status" .D.Batch}}</dd>
+<dt>Raised</dt><dd>{{$d.RaisedBy}}, {{datetime $d.CreatedAt}}</dd>
+{{if $d.CopyOf}}<dt>Copy of</dt><dd><a href="/deviations/{{$d.CopyOf}}">the deviation of the lot it was split from</a></dd>{{end}}
+{{if .D.Documents}}<dt>Files</dt><dd>{{range .D.Documents}}<a href="/files/{{.ID}}">{{.Name}}</a> {{end}}</dd>{{end}}
+{{if $d.ClosedBy}}<dt>Assessed</dt><dd>{{$d.ClosedBy}}, {{datetime $d.ClosedAt}}: {{$d.Assessment}}</dd>{{end}}</dl></section>
+{{if can $ "supervisor"}}
+{{if $d.Open}}{{if eq $d.RaisedBy .D.Me}}<p class="notice">You raised this deviation, so somebody else must assess it.</p>{{else}}
+<form method="post" action="/deviations/{{$d.ID}}/close" class="card"><h2>Assess</h2>{{csrf $}}
+<div class="field"><label for="outcome">Outcome</label><select id="outcome" name="outcome" required><option value="">Choose</option>{{if not $d.CheckID}}<option value="no impact">No impact on the product</option>{{end}}{{if ne $d.Severity "critical"}}<option value="accepted">Accepted with a reason</option>{{end}}<option value="not acceptable">Not acceptable: the batch cannot be released</option></select></div>
+<div class="field"><label for="assessment">Cause, effect on the product, action</label><textarea id="assessment" name="assessment" rows="5" required maxlength="3000"></textarea></div>
+<button type="submit">Close</button></form>{{end}}
+{{else if and (ne $d.Outcome "wrong entry") (or (eq .D.Batch.Status "hold") (eq .D.Batch.Status "blocked"))}}
+<form method="post" action="/deviations/{{$d.ID}}/reopen" class="card"><h2>Reopen</h2>{{csrf $}}<div class="field"><label for="reason">Reason</label><input id="reason" name="reason" required maxlength="500"></div><button class="danger" type="submit">Reopen</button></form>{{end}}{{end}}
+<h2>History</h2>
+{{template "history" .D.History}}
+{{end}}

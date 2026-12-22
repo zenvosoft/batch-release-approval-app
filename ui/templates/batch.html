@@ -1,0 +1,58 @@
+{{define "content"}}
+{{$b := .D.Batch}}{{$u := .D.Product.Unit}}{{$last := .D.Last}}{{$stopped := or (eq $b.Status "hold") (eq $b.Status "blocked")}}
+<div class="page-head"><h1>Lot {{$b.Lot}}</h1><div class="actions">
+{{if and (can $ "supervisor") (not $b.Disposal)}}<a class="button" href="/batches/{{$b.ID}}/decide">Decide</a>{{end}}
+{{if or (eq $b.Status "released") (eq $b.Status "conditional")}}<a class="button ghost" href="/batches/{{$b.ID}}/certificate">Certificate</a>{{end}}
+<a class="button ghost" href="/batches/{{$b.ID}}/label">Label</a>
+{{if and (can $ "operator") (ne $b.Status "rejected")}}<a class="button ghost" href="/batches/{{$b.ID}}/deviation">Report a deviation</a>{{end}}
+{{if and (can $ "supervisor") $stopped}}<a class="button ghost" href="/batches/{{$b.ID}}/split">Split</a>{{end}}</div></div>
+<div class="status {{$b.Status}}"><strong>{{$b.StatusText}}</strong><span>since {{datetime $b.Since}}{{if $last.ID}}, {{$last.By}}{{if $last.Second}} and {{$last.Second}}{{end}}{{if $last.Reason}}: {{$last.Reason}}{{end}}{{end}}</span></div>
+{{if eq $b.Status "conditional"}}<div class="notice{{if $b.ConditionOver}} bad{{end}}"><strong>{{$b.Condition.Text}}</strong><p>Valid to {{date $b.Condition.Due}}{{if $b.Condition.Recipient}}, only for {{$b.Condition.Recipient}}{{end}}.{{if $b.ConditionOver}} The condition has ended: nothing may leave.{{end}}</p></div>{{end}}
+{{if .D.Recalled}}<div class="notice bad"><h2>{{num .D.Outside}} {{$u}} of this lot are outside</h2><p>Tell the recipients below. The program does not send messages.</p></div>{{end}}
+{{if and (eq $b.Status "released") $b.Expired}}<p class="notice bad"><strong>The shelf life has ended. Nothing may leave.</strong></p>{{end}}
+{{if .D.Proposal.ID}}{{$p := .D.Proposal}}<section class="notice"><h2>{{$p.Kind}}: second signature missing</h2><p>{{$p.By}} signed on {{datetime $p.CreatedAt}}. {{$p.Reason}} {{$p.Condition.Text}}</p>
+{{if can $ "supervisor"}}{{if and (ne $p.By .D.Me) (not .D.Partial)}}<form method="post" action="/decisions/{{$p.ID}}/confirm" class="row-form">{{csrf $}}{{if .D.Settings.Password}}<input name="password" type="password" autocomplete="current-password" placeholder="Your password" aria-label="Your password" required>{{end}}<button type="submit">Sign as second person</button></form>{{end}}
+<form method="post" action="/decisions/{{$p.ID}}/drop" class="row-form">{{csrf $}}<input name="reason" placeholder="Reason" aria-label="Reason" required maxlength="500"><button class="danger" type="submit">Drop</button></form>{{end}}</section>{{end}}
+{{if $b.Working}}{{if .D.Blockers}}<div class="notice"><strong>What a full release still needs</strong><ul>{{range .D.Blockers}}<li>{{.}}</li>{{end}}</ul></div>{{else if not .D.Proposal.ID}}<p class="notice good"><strong>Everything is complete. Quality can decide.</strong></p>{{end}}{{end}}
+<section class="card"><dl class="facts">
+<dt>Product</dt><dd><a href="/products/{{.D.Product.ID}}">{{.D.Product.Label}}</a></dd>
+<dt>Batch</dt><dd>{{$b.Number}}</dd>
+<dt>Quantity</dt><dd>{{num $b.Quantity}} {{$u}}{{if .D.Shipped}}, shipped {{num .D.Shipped}}, in stock {{num .D.Left}}{{end}}{{if .D.Returned}}, came back {{num .D.Returned}}{{end}}</dd>
+{{if .D.Parent.ID}}<dt>Part of</dt><dd><a href="/batches/{{.D.Parent.ID}}">{{.D.Parent.Lot}}</a></dd>{{end}}
+{{if .D.Parts}}<dt>Parts split off</dt><dd>{{range .D.Parts}}<a href="/batches/{{.ID}}">{{.Lot}}</a> {{num .Quantity}} {{$u}} {{template "status" .}} {{end}}</dd>{{end}}
+<dt>Made</dt><dd>{{datetime $b.MadeAt}}{{if $b.Order}}, order {{$b.Order}}{{end}}, registered by {{$b.RegBy}}</dd>
+{{if $b.Rules.HoldHours}}<dt>Shortest hold</dt><dd>to {{datetime $b.HoldUntil}}</dd>{{end}}
+{{if not $b.Expires.IsZero}}<dt>Expires</dt><dd>{{date $b.Expires}}</dd>{{end}}
+<dt>Location</dt><dd>{{$b.Location}}</dd>
+<dt>Signatures</dt><dd>{{$b.Rules.Approvals}} for a release</dd>
+{{if $b.Disposal}}<dt>Disposal</dt><dd>{{$b.Disposal}}, {{$b.DisposalID}} ({{$b.DisposedBy}}, {{datetime $b.DisposedAt}})</dd>{{end}}
+</dl></section>
+<h2>Requirements</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Requirement</th><th>Expected</th><th>Status</th><th>Evidence</th><th>By</th><th></th></tr></thead>
+<tbody>{{range .D.Checks}}{{$c := .Check}}<tr><td>{{$c.Requirement.Title}}{{if $c.Requirement.Late}} {{badge "muted" "may follow"}}{{end}}</td><td>{{$c.Requirement.Text}}</td><td>{{template "checkstate" $c.Status}}{{if .Deviation.ID}}<br><a href="/deviations/{{.Deviation.ID}}">{{.Deviation.Number}}</a>{{end}}</td><td>{{$c.ValueText}}{{template "docs" .Documents}}</td><td>{{if $c.By}}{{$c.By}}<br>{{datetime $c.At}}{{end}}</td>
+<td>{{if and $b.Working (eq $c.Status "open")}}{{if can $ "operator"}}<a class="button" href="/checks/{{$c.ID}}">Enter</a>{{end}}{{if can $ "supervisor"}}<details class="more"><summary>Not applicable</summary><form method="post" action="/checks/{{$c.ID}}/na" class="row-form">{{csrf $}}<input name="reason" required maxlength="500" placeholder="Why" aria-label="Reason"><button type="submit">Save</button></form></details>{{end}}{{end}}
+{{if and $stopped (ne $c.Status "open") (can $ "supervisor")}}<details class="more"><summary>Clear</summary><form method="post" action="/checks/{{$c.ID}}/clear" class="row-form">{{csrf $}}<input name="reason" required maxlength="500" placeholder="What is wrong with it" aria-label="Reason"><button class="danger" type="submit">Clear</button></form></details>{{end}}</td></tr>{{end}}</tbody></table></div>
+<h2>Deviations</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Number</th><th>Severity</th><th>What</th><th>Raised</th><th>Outcome</th></tr></thead>
+<tbody>{{range .D.Deviations}}{{$d := .Deviation}}<tr><td><a href="/deviations/{{$d.ID}}">{{$d.Number}}</a></td><td>{{template "severity" $d.Severity}}</td><td>{{$d.Title}}{{template "docs" .Documents}}</td><td>{{$d.RaisedBy}}, {{datetime $d.CreatedAt}}</td><td>{{template "outcome" $d.Outcome}} {{$d.Assessment}}</td></tr>
+{{else}}<tr><td colspan="5" class="empty">None.</td></tr>{{end}}</tbody></table></div>
+<h2>Decisions</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>When</th><th>Decision</th><th>Signed by</th><th>Reason</th></tr></thead>
+<tbody>{{range .D.Decisions}}<tr><td>{{datetime .CreatedAt}}</td><td>{{.Kind}}{{if eq .State "proposed"}} {{badge "warn" "One signature"}}{{else if eq .State "dropped"}} {{badge "muted" "Dropped"}}{{end}}</td><td>{{.By}}{{if .Second}} and {{.Second}}, {{datetime .DoneAt}}{{end}}</td><td>{{.Reason}} {{.Condition.Text}}{{if .Dropped}} Dropped: {{.Dropped}}{{end}}</td></tr>
+{{else}}<tr><td colspan="4" class="empty">No decision yet.</td></tr>{{end}}</tbody></table></div>
+<h2>Shipments</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>When</th><th>Recipient</th><th>Delivery note</th><th class="num">Quantity</th><th class="num">Came back</th><th></th></tr></thead>
+<tbody>{{range .D.Shipments}}<tr><td>{{datetime .CreatedAt}}</td><td>{{.Recipient}}</td><td>{{.Reference}}</td><td class="num">{{num .Quantity}} {{$u}}</td><td class="num">{{if .Returned}}{{num .Returned}}{{end}}</td><td>{{if and (can $ "operator") (lt .Returned .Quantity)}}<details class="more"><summary>Came back</summary><form method="post" action="/shipments/{{.ID}}/return" class="row-form">{{csrf $}}<input name="quantity" type="number" step="any" min="0" required placeholder="Quantity" aria-label="Quantity"><input name="note" maxlength="300" placeholder="Note" aria-label="Note"><button type="submit">Save</button></form></details>{{end}}</td></tr>
+{{else}}<tr><td colspan="6" class="empty">Nothing has left.</td></tr>{{end}}</tbody></table></div>
+<div class="grid two no-print">
+{{if can $ "operator"}}{{if and (not .D.NoShip) .D.Left}}<form method="post" action="/batches/{{$b.ID}}/ship" class="card"><h2>Ship</h2>{{csrf $}}{{input .D.F "quantity" (print "Quantity, " $u) "number" "required" "min=0" "step=any"}}{{input .D.F "recipient" "Recipient" "text" "required" "maxlength=100"}}{{input .D.F "reference" "Delivery note" "text" "maxlength=60"}}<button type="submit">Book shipment</button></form>{{end}}
+<form method="post" action="/batches/{{$b.ID}}/move" class="card"><h2>Move</h2>{{csrf $}}<div class="field"><label for="loc">New location</label><input id="loc" name="location" required maxlength="60"></div><button type="submit">Save</button></form>{{end}}
+{{if and (can $ "supervisor") (eq $b.Status "rejected") (not $b.Disposal)}}<form method="post" action="/batches/{{$b.ID}}/dispose" class="card" data-confirm="This is final. Continue?"><h2>What happened to the rejected goods</h2>{{csrf $}}{{choose .D.F "how" "What happened" .D.Disposals "required"}}{{input .D.F "record" "Number of the record" "text" "required" "maxlength=100"}}<button class="danger" type="submit">Record</button></form>{{end}}
+</div>
+<h2 class="no-print">History</h2>
+{{template "history" .D.History}}
+{{end}}

@@ -1,0 +1,18 @@
+{{define "content"}}
+<h1>Register a batch</h1>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<div class="form-grid">
+{{choose .D.F "product_id" "Product" .D.Products "required" "autofocus"}}
+{{input .D.F "lot" "Lot" "text" "required" "maxlength=60"}}
+{{input .D.F "quantity" "Quantity" "number" "required" "min=0" "step=any"}}
+{{input .D.F "made_at" "Made at" "datetime-local" "required"}}
+{{input .D.F "expires" "Expires, empty = from the shelf life" "date"}}
+{{input .D.F "order" "Production order" "text" "maxlength=60"}}
+{{input .D.F "location" "Location" "text" "maxlength=60"}}
+</div>
+<p class="hint">The batch goes on hold with the release requirements that its product has today. Only products with requirements are listed.</p>
+<div class="actions"><button type="submit">Register on hold</button><a class="button ghost" href="/batches">Cancel</a></div>
+</form>
+{{end}}
